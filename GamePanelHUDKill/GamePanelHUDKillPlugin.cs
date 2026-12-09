@@ -10,8 +10,8 @@ using SettingsModel = GamePanelHUDKill.Models.SettingsModel;
 
 namespace GamePanelHUDKill
 {
-    [BepInPlugin("com.dustinmoon78.gamepanelhudkill", "GamePanelHUDKill", "4.0.2")]
-    [BepInDependency("com.dustinmoon78.gamepanelhudcore", "4.0.2")]
+    [BepInPlugin("com.dustinmoon78.gamepanelhudkill", "GamePanelHUDKill", "4.0.3")]
+    [BepInDependency("com.dustinmoon78.gamepanelhudcore", "4.0.3")]
     [EFTConfigurationPluginAttributes("https://hub.sp-tarkov.com/files/file/652-game-panel-hud", @"localized\kill")]
     public partial class GamePanelHUDKillPlugin : BaseUnityPlugin
     {
