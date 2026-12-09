@@ -67,6 +67,15 @@ namespace GamePanelHUDCompass.Controllers
         /// <summary>区域表重建的最小间隔（秒）——任务状态变化不会有事件通知，只能低频轮询</summary>
         private const float VisitZoneRefreshInterval = 5f;
 
+        /// <summary>诊断重复写盘的间隔（秒）——内容没变时不重复写，只留心跳</summary>
+        private const float VisitZoneDiagHeartbeat = 60f;
+
+        /// <summary>上一次写进诊断文件的诊断串，用来判断内容是否变化</summary>
+        private static string _lastVisitZoneDiag = "";
+
+        /// <summary>上一次写诊断的时刻</summary>
+        private static float _lastVisitZoneDiagTime;
+
         /// <summary>
         /// VisitAPI 剧情区域的拉取与重建。
         ///
@@ -88,6 +97,12 @@ namespace GamePanelHUDCompass.Controllers
             if (!SettingsModel.Instance.KeyVisitZone.Value)
                 return;
 
+            // 只在真正的对局里跑。藏身处（LocationId == "hideout"）同样有 GameWorld，
+            // 在那儿 quests 为 null，会走「空输入早退」分支，被误判成「这张图没有剧情点」
+            // 而弹出一条提示——玩家在藏身处根本看不到罗盘，这条提示纯属噪音。
+            if (!CompassRaidDetector.IsInRaid)
+                return;
+
             // 首次进战局才发请求；失败也算请求过，不再重发
             VisitZoneClient.Request();
 
@@ -100,12 +115,23 @@ namespace GamePanelHUDCompass.Controllers
             // 但必须留痕——否则整条链静默，用户只会看到「什么都没发生」。
             if (VisitZoneClient.Zones == null)
             {
+                // 拉失败（未装 VisitAPI / 服务端没这个路由）：玩家屏幕上必须有提示，
+                // 否则罗盘安静地什么都不显示，看起来就像功能坏了。
+                if (VisitZoneClient.Failed)
+                {
+                    VisitZoneHint.ShowUnavailable(VisitZoneClient.FailureReason);
+
+                    WriteVisitZoneDiag("AREA-FAIL 区域表拉取失败 reason=" + VisitZoneClient.FailureReason);
+
+                    return;
+                }
+
                 if (Time.time - compassStaticHUDModel.VisitZonesLastRefresh >= VisitZoneRefreshInterval)
                 {
                     compassStaticHUDModel.VisitZonesLastRefresh = Time.time;
 
-                    VisitDiag.Write("AREA-NULL 区域表尚未到手 Attempted=" + VisitZoneClient.Attempted +
-                                    " Loading=" + VisitZoneClient.Loading);
+                    WriteVisitZoneDiag("AREA-NULL 区域表尚未到手 Attempted=" + VisitZoneClient.Attempted +
+                                       " Loading=" + VisitZoneClient.Loading);
                 }
 
                 return;
@@ -125,6 +151,17 @@ namespace GamePanelHUDCompass.Controllers
             if (hudCoreModel.YourPlayer == null || hudCoreModel.TheWorld == null)
                 return;
 
+            // 区域表本身是空的：VisitAPI 通了但服务端没内容包。
+            // 这和「这张图没有剧情点」是两回事，玩家要做的动作不一样，提示必须分开。
+            if (VisitZoneClient.Zones.Count == 0)
+            {
+                VisitZoneHint.ShowEmptyAreaTable();
+
+                WriteVisitZoneDiag("AREA-EMPTY 区域表为空（VisitAPI 通了但服务端没有内容包）");
+
+                return;
+            }
+
             var models = VisitZoneStaticBuilder.Build(
                 VisitZoneClient.Zones,
                 hudCoreModel.TheWorld.LocationId,
@@ -132,10 +169,23 @@ namespace GamePanelHUDCompass.Controllers
                 _AbstractQuestControllerClassHelper.Quests,
                 QuestConditionsOf);
 
-            VisitDiag.Write(VisitZoneStaticBuilder.LastDiag);
+            WriteVisitZoneDiag(VisitZoneStaticBuilder.LastDiag);
 
-            GamePanelHUDCompassPlugin.Log?.LogInfo("[Compass] VisitZone 诊断: " +
-                                                   VisitZoneStaticBuilder.LastDiag);
+            // 本图有剧情地点却一个都没标出来——玩家看到的现象和「功能没做」完全一样，
+            // 必须把原因说出来：区域表里没有这张图，还是有但没和当前任务对上。
+            if (VisitZoneStaticBuilder.LastProducedCount == 0)
+            {
+                var locationId = hudCoreModel.TheWorld.LocationId;
+
+                if (VisitZoneStaticBuilder.LastMapAreaCount == 0)
+                {
+                    VisitZoneHint.ShowNoAreasOnMap(locationId);
+                }
+                else
+                {
+                    VisitZoneHint.ShowNoMatchingQuest(locationId, VisitZoneStaticBuilder.LastMapAreaCount);
+                }
+            }
 
             var wanted = new HashSet<string>();
 
@@ -166,6 +216,32 @@ namespace GamePanelHUDCompass.Controllers
             {
                 compassStaticHUDModel.VisitZoneShownIds.Remove(id);
                 compassStaticHUDModel.DestroyStatic?.Invoke(id);
+            }
+        }
+
+        /// <summary>
+        /// 写诊断：内容变了才写盘并打日志，内容没变就只按心跳间隔留一条。
+        /// 之前每 5 秒无条件写一次，一局下来能把诊断文件和日志刷满。
+        /// </summary>
+        private static void WriteVisitZoneDiag(string diag)
+        {
+            var changed = !string.Equals(_lastVisitZoneDiag, diag, StringComparison.Ordinal);
+
+            _lastVisitZoneDiag = diag;
+
+            // 文件：内容变了立刻写，没变也按心跳留一条（排查时能看到「还在跑」）。
+            if (changed || Time.time - _lastVisitZoneDiagTime >= VisitZoneDiagHeartbeat)
+            {
+                _lastVisitZoneDiagTime = Time.time;
+
+                VisitDiag.Write(diag);
+            }
+
+            // 日志：只在内容变化时写。之前每 5 秒一条，一局下来上百条，
+            // 玩家在日志里看到的就是「一堆刷屏」，反而找不到真问题。
+            if (changed)
+            {
+                GamePanelHUDCompassPlugin.Log?.LogInfo("[Compass] VisitZone 诊断: " + diag);
             }
         }
 

@@ -40,6 +40,14 @@ namespace GamePanelHUDCompass.Models
         /// <summary>VisitAPI 剧情区域标记（需装 com.sora.visitapi，否则整项静默不显示）</summary>
         public readonly ConfigEntry<bool> KeyVisitZone;
 
+        /// <summary>
+        /// 可见提示的语言：Both（默认，中英并排）/ 中文 / English。
+        ///
+        /// 不跟游戏 locale：EFT 4.1 没有中文 locale，中文玩家靠汉化 mod 覆盖 en 文本，
+        /// locale 仍是 en，按 locale 判等于中文提示对他们无效。
+        /// </summary>
+        public readonly ConfigEntry<string> KeyNoticeLanguage;
+
         public readonly ConfigEntry<Vector2> KeyAnchoredPosition;
         public readonly ConfigEntry<Vector2> KeySizeDelta;
         public readonly ConfigEntry<Vector2> KeyLocalScale;
@@ -142,8 +150,17 @@ namespace GamePanelHUDCompass.Models
             KeyConditionVisitPlace = configFile.Bind<bool>(questSettings, "VisitPlace", true);
             KeyConditionInZone = configFile.Bind<bool>(questSettings, "InZone", true);
 
+            // 描述用英文键，与本项目其它条目一致：中文译文在 localized/compass/zh.json，
+            // 英文原样在 en.json。直接写中文会让英文玩家在 F12 看到中文提示。
             KeyVisitZone = configFile.Bind<bool>(questSettings, "VisitZone (VisitAPI)",
-                true, "剧情区域的静态标记；需要装 VisitAPI（com.sora.visitapi），未装时本项不生效");
+                true, "Show story quest locations (requires VisitAPI)");
+
+            KeyNoticeLanguage = configFile.Bind<string>(questSettings, "Notice language",
+                CompassLang.ModeBoth,
+                new ConfigDescription(
+                    "Language of the on-screen compass notices. Both = Chinese and English side by side, Chinese, English.",
+                    new AcceptableValueList<string>(CompassLang.ModeBoth, CompassLang.ModeChinese,
+                        CompassLang.ModeEnglish)));
 
             KeyAnchoredPosition =
                 configFile.Bind<Vector2>(positionScaleSettings, "Anchored Position", Vector2.zero);

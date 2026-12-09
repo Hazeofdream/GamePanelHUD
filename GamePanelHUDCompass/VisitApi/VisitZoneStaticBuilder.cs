@@ -29,6 +29,12 @@ namespace GamePanelHUDCompass.VisitApi
         /// <summary>本次 Build 里出现过的 zoneId 样本（最多 8 个）</summary>
         internal static readonly List<string> SampledZoneIds = new List<string>();
 
+        /// <summary>本次 Build 里覆盖当前地图的区域总数（0 = 这张图没有剧情点）</summary>
+        internal static int LastMapAreaCount;
+
+        /// <summary>本次 Build 产出的标记数</summary>
+        internal static int LastProducedCount;
+
         private static void Sample(string zoneId)
         {
             if (string.IsNullOrEmpty(zoneId) || SampledZoneIds.Contains(zoneId))
@@ -48,6 +54,9 @@ namespace GamePanelHUDCompass.VisitApi
             var result = new List<StaticModel>();
 
             SampledZoneIds.Clear();
+
+            LastMapAreaCount = 0;
+            LastProducedCount = 0;
 
             if (zones == null || zones.Count == 0 || string.IsNullOrEmpty(locationId) || quests == null)
             {
@@ -72,6 +81,8 @@ namespace GamePanelHUDCompass.VisitApi
 
                 list.Add(zone);
             }
+
+            LastMapAreaCount = zonesById.Count;
 
             if (zonesById.Count == 0)
             {
@@ -142,6 +153,8 @@ namespace GamePanelHUDCompass.VisitApi
                     zoneHit += result.Count - before;
                 }
             }
+
+            LastProducedCount = result.Count;
 
             LastDiag = string.Format(
                 "地图={0} 区域表={1} 本图区域={2} 任务={3} 选中={4} 条件={5}(非counter={6}) 命中={7} 产出={8} | 条件zoneId=[{9}] | 本图zoneId=[{10}]",
@@ -238,7 +251,9 @@ namespace GamePanelHUDCompass.VisitApi
             if (!string.IsNullOrEmpty(zone.InteractPrompt))
                 return zone.InteractPrompt;
 
-            return zone.IsPlaceItem ? "放置区域" : "剧情区域";
+            return zone.IsPlaceItem
+                ? CompassLang.T("放置区域", "Item drop area")
+                : CompassLang.T("剧情区域", "Story location");
         }
     }
 }

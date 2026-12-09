@@ -32,6 +32,22 @@ namespace GamePanelHUDCompass.VisitApi
         public static bool Attempted => _requested;
 
         /// <summary>
+        /// 拉取是否失败（未装 VisitAPI 或接口未就绪）。
+        ///
+        /// 由后台线程写、主线程读，必须用 volatile：否则主线程可能一直看不到失败状态，
+        /// 提示就永远不出现。FailureReason 先写、_failed 后写（volatile 写带内存屏障），
+        /// 保证主线程看到 failed=true 时一定也能看到原因。
+        /// </summary>
+        private static volatile bool _failed;
+
+        private static string _failureReason;
+
+        public static bool Failed => _failed;
+
+        /// <summary>失败原因，供界面提示与日志使用。</summary>
+        public static string FailureReason => _failureReason;
+
+        /// <summary>
         /// 发起拉取（幂等，重复调用不会再发请求）。
         /// VisitAPI 未安装时服务端返回 404，这里只记一条日志并永久放弃。
         /// </summary>
@@ -99,6 +115,9 @@ namespace GamePanelHUDCompass.VisitApi
                 return;
 
             _reportedFailure = true;
+
+            _failureReason = reason;
+            _failed = true;
 
             Log?.LogWarning(
                 "[Compass] VisitAPI 区域表拉取失败（未装 VisitAPI 或接口未就绪），剧情区域标记不启用: " + reason);
