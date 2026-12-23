@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
 using UnityEngine;
 
 namespace GamePanelHUDCompass.VisitApi
@@ -34,66 +34,82 @@ namespace GamePanelHUDCompass.VisitApi
         /// <summary>交互点的世界坐标；null 表示用区域中心。</summary>
         public Vector3? InteractAt;
 
+        /// <summary>解析口径沿用 4.1 时的 Newtonsoft：容忍注释与尾随逗号。</summary>
+        private static readonly JsonDocumentOptions DocumentOptions = new JsonDocumentOptions
+        {
+            AllowTrailingCommas = true,
+            CommentHandling = JsonCommentHandling.Skip
+        };
+
         /// <summary>是否属于放置类区域（VisitAPI 用它决定生成 PlaceItemTrigger 还是 ExperienceTrigger）。</summary>
         public bool IsPlaceItem => string.Equals(Type, "placeitem", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// 解析服务端返回体。VisitAPI 返回 { data: [ ... ] }，格式不符时返回 null。
         /// 单个区域解析失败只跳过该条，不影响其余。
+        ///
+        /// 只能在主线程调用：Vector3 / Quaternion 的构造会进入 IL2CPP。
         /// </summary>
         public static List<VisitZone> ParseAll(string body)
         {
             if (string.IsNullOrEmpty(body))
                 return null;
 
-            JToken data;
+            JsonDocument document;
             try
             {
-                data = JObject.Parse(body)["data"];
+                document = JsonDocument.Parse(body, DocumentOptions);
             }
             catch (Exception)
             {
                 return null;
             }
 
-            if (!(data is JArray array))
-                return null;
-
-            var result = new List<VisitZone>(array.Count);
-
-            foreach (var token in array)
+            using (document)
             {
-                if (!(token is JObject item))
-                    continue;
+                var data = Get(document.RootElement, "data");
 
-                try
+                if (data.ValueKind != JsonValueKind.Array)
+                    return null;
+
+                var result = new List<VisitZone>(data.GetArrayLength());
+
+                foreach (var item in data.EnumerateArray())
                 {
-                    result.Add(ParseOne(item));
+                    if (item.ValueKind != JsonValueKind.Object)
+                        continue;
+
+                    try
+                    {
+                        result.Add(ParseOne(item));
+                    }
+                    catch (Exception)
+                    {
+                        // 单条坏数据不拖垮整批
+                    }
                 }
-                catch (Exception)
-                {
-                    // 单条坏数据不拖垮整批
-                }
+
+                return result;
             }
-
-            return result;
         }
 
-        private static VisitZone ParseOne(JObject item)
+        private static VisitZone ParseOne(JsonElement item)
         {
             var zone = new VisitZone
             {
-                Id = Str(item["id"]),
-                Type = Str(item["type"]) ?? "visit",
-                Position = Vec(item["position"], Vector3.zero),
-                Size = Vec(item["size"], Vector3.one)
+                Id = Str(Get(item, "id")),
+                Type = Str(Get(item, "type")) ?? "visit",
+                Position = Vec(Get(item, "position"), Vector3.zero),
+                Size = Vec(Get(item, "size"), Vector3.one)
             };
 
             zone.Type = zone.Type.ToLowerInvariant();
 
-            if (item["locations"] is JArray locations)
+            var locations = Get(item, "locations");
+
+            if (locations.ValueKind == JsonValueKind.Array)
             {
-                foreach (var location in locations)
+                foreach (var location in locations.EnumerateArray())
                 {
                     var value = Str(location);
 
@@ -102,23 +118,31 @@ namespace GamePanelHUDCompass.VisitApi
                 }
             }
 
-            if (item["rotation"] is JObject rotation)
+            var rotation = Get(item, "rotation");
+
+            if (rotation.ValueKind == JsonValueKind.Object)
             {
                 zone.Rotation = new Quaternion(
                     F(rotation, "x"), F(rotation, "y"), F(rotation, "z"),
-                    rotation["w"] != null ? F(rotation, "w") : 1f);
+                    rotation.TryGetProperty("w", out _) ? F(rotation, "w") : 1f);
             }
 
-            if (item["hours"] is JObject hours)
+            var hours = Get(item, "hours");
+
+            if (hours.ValueKind == JsonValueKind.Object)
             {
                 zone.Hours = new[] { F(hours, "from"), F(hours, "to") };
             }
 
-            if (item["subtitles"] is JObject subtitles && subtitles["interact"] is JObject interact)
-            {
-                zone.InteractPrompt = Str(interact["prompt"]);
+            var interact = Get(Get(item, "subtitles"), "interact");
 
-                if (interact["at"] is JObject at)
+            if (interact.ValueKind == JsonValueKind.Object)
+            {
+                zone.InteractPrompt = Str(Get(interact, "prompt"));
+
+                var at = Get(interact, "at");
+
+                if (at.ValueKind == JsonValueKind.Object)
                     zone.InteractAt = Vec(at, zone.Position);
             }
 
@@ -200,33 +224,48 @@ namespace GamePanelHUDCompass.VisitApi
                 : hourOfDay >= from || hourOfDay <= to;
         }
 
-        private static string Str(JToken token)
+        /// <summary>取子节点；父节点不是对象或键不存在时返回 Undefined。</summary>
+        private static JsonElement Get(JsonElement parent, string key)
         {
-            return token == null ? null : token.Value<string>();
+            return parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(key, out var value)
+                ? value
+                : default;
         }
 
-        private static float F(JObject obj, string key)
+        private static string Str(JsonElement value)
         {
-            var token = obj[key];
+            switch (value.ValueKind)
+            {
+                case JsonValueKind.Undefined:
+                case JsonValueKind.Null:
+                    return null;
+                case JsonValueKind.String:
+                    return value.GetString();
+                case JsonValueKind.Object:
+                case JsonValueKind.Array:
+                    throw new FormatException("应为单个值，实际是 " + value.ValueKind);
+                default:
+                    return value.GetRawText();
+            }
+        }
 
-            if (token == null)
-                return 0f;
+        private static float F(JsonElement obj, string key)
+        {
+            var value = Get(obj, key);
 
-            if (token.Type == JTokenType.Float || token.Type == JTokenType.Integer)
-                return token.Value<float>();
+            if (value.ValueKind == JsonValueKind.Number)
+                return value.GetSingle();
 
-            return float.TryParse(token.Value<string>(), NumberStyles.Float, CultureInfo.InvariantCulture,
-                out var parsed)
+            return float.TryParse(Str(value), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
                 ? parsed
                 : 0f;
         }
 
-        private static Vector3 Vec(JToken token, Vector3 fallback)
+        private static Vector3 Vec(JsonElement value, Vector3 fallback)
         {
-            if (!(token is JObject obj))
-                return fallback;
-
-            return new Vector3(F(obj, "x"), F(obj, "y"), F(obj, "z"));
+            return value.ValueKind == JsonValueKind.Object
+                ? new Vector3(F(value, "x"), F(value, "y"), F(value, "z"))
+                : fallback;
         }
     }
 }

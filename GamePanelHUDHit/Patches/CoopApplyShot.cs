@@ -13,8 +13,11 @@ namespace GamePanelHUDHit
         private static void CoopApplyShot(Player __instance, DamageInfo damageInfo, EBodyPart bodyPartType,
             EBodyPartColliderType colliderType)
         {
-            if ((Player)damageInfo.Player?.iPlayer != HUDCoreModel.Instance.YourPlayer)
+            if ((damageInfo.Player?.iPlayer as Player) != HUDCoreModel.Instance.YourPlayer)
                 return;
+
+            //DamageInfo is a class now, the other hooks of this shot get the same instance
+            damageInfo = damageInfo.Clone();
 
             //Clone HealthController to do local compute
             var store = _HealthControllerHelper.ObservedCoopStore(

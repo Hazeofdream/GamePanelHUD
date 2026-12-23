@@ -177,13 +177,27 @@ namespace GamePanelHUDCompass.VisitApi
             switch (condition)
             {
                 case ConditionLeaveItemAtLocation leave:
-                    Sample(leave.zoneId);
-                    Emit(leave.zoneId, leave.id, !leave.IsNecessary, nameKey, traderId, gameTime, zonesById, result);
+                    if (leave.zoneIds == null)
+                        break;
+
+                    foreach (var zoneId in leave.zoneIds)
+                    {
+                        Sample(zoneId);
+                        Emit(zoneId, leave.id, !leave.IsNecessary, nameKey, traderId, gameTime, zonesById, result);
+                    }
+
                     break;
 
                 case ConditionPlaceBeacon beacon:
-                    Sample(beacon.zoneId);
-                    Emit(beacon.zoneId, beacon.id, !beacon.IsNecessary, nameKey, traderId, gameTime, zonesById, result);
+                    if (beacon.zoneIds == null)
+                        break;
+
+                    foreach (var zoneId in beacon.zoneIds)
+                    {
+                        Sample(zoneId);
+                        Emit(zoneId, beacon.id, !beacon.IsNecessary, nameKey, traderId, gameTime, zonesById, result);
+                    }
+
                     break;
 
                 case ConditionVisitPlace visit:

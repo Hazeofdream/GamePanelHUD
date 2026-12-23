@@ -9,8 +9,8 @@ using UnityEngine;
 
 namespace GamePanelHUDMap
 {
-    [BepInPlugin("com.dustinmoon78.gamepanelhudmap", "GamePanelHUDMap", "4.0.2")]
-    [BepInDependency("com.dustinmoon78.gamepanelhudcore")]
+    [BepInPlugin("com.kmyuhkyuk.gamepanelhudmap", "GamePanelHUDMap", "4.0.2")]
+    [BepInDependency("com.kmyuhkyuk.gamepanelhudcore")]
     public class GamePanelHUDMapPlugin : BaseUnityPlugin, KmyTarkovUtils.IUpdate
     {
         private GamePanelHUDCorePlugin.HUDCoreClass HUDCore

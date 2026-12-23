@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using SPT.Common.Http;
+using SPTushonka.Common.Http;
 
 namespace GamePanelHUDCompass.VisitApi
 {
@@ -14,6 +14,8 @@ namespace GamePanelHUDCompass.VisitApi
     ///
     /// 请求在后台线程发起，结果经 <see cref="TryTake"/> 在主线程取走——
     /// RequestHandler.PostJson 是同步阻塞的，不能在 Unity 主线程调用。
+    /// 后台线程只取响应文本，解析留给主线程：Vector3 / Quaternion 的构造会进入 IL2CPP，
+    /// 而后台线程没有附加到 IL2CPP。
     /// </summary>
     internal static class VisitZoneClient
     {
@@ -23,7 +25,8 @@ namespace GamePanelHUDCompass.VisitApi
         private static volatile bool _running;
         private static volatile bool _reportedFailure;
 
-        private static List<VisitZone> _pending;
+        /// <summary>已取回、尚未解析的响应文本。</summary>
+        private static volatile string _pending;
 
         /// <summary>服务端聚合结果；null 表示还没拉到（或拉取失败）。</summary>
         public static List<VisitZone> Zones { get; private set; }
@@ -63,17 +66,7 @@ namespace GamePanelHUDCompass.VisitApi
             {
                 try
                 {
-                    var body = RequestHandler.PostJson(Route, "{}");
-                    var zones = VisitZone.ParseAll(body);
-
-                    if (zones == null)
-                    {
-                        ReportFailure("响应格式不符（缺少 data 数组）");
-
-                        return;
-                    }
-
-                    _pending = zones;
+                    _pending = RequestHandler.PostJson(Route, "{}") ?? string.Empty;
                 }
                 catch (Exception ex)
                 {
@@ -86,15 +79,27 @@ namespace GamePanelHUDCompass.VisitApi
             });
         }
 
-        /// <summary>主线程调用：后台拉取完成则接走结果并返回 true。</summary>
+        /// <summary>主线程调用：后台拉取完成则解析、接走结果并返回 true。</summary>
         public static bool TryTake(out List<VisitZone> zones)
         {
-            zones = _pending;
+            zones = null;
 
-            if (zones == null)
+            var body = _pending;
+
+            if (body == null)
                 return false;
 
             _pending = null;
+
+            zones = VisitZone.ParseAll(body);
+
+            if (zones == null)
+            {
+                ReportFailure("响应格式不符（缺少 data 数组）");
+
+                return false;
+            }
+
             Zones = zones;
 
             return true;
@@ -123,7 +128,7 @@ namespace GamePanelHUDCompass.VisitApi
                 "[Compass] VisitAPI 区域表拉取失败（未装 VisitAPI 或接口未就绪），剧情区域标记不启用: " + reason);
         }
 
-        /// <summary>日志源由插件在 Awake 时注入，避免依赖 BepInEx 的全局静态日志</summary>
+        /// <summary>日志源由插件在 Load 时注入，避免依赖 BepInEx 的全局静态日志</summary>
         internal static BepInEx.Logging.ManualLogSource Log;
     }
 }

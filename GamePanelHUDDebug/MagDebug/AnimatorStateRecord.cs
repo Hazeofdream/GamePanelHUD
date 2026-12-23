@@ -12,8 +12,8 @@ using UnityEngine;
 
 namespace GamePanelHUDDebug.MagDebug
 {
-    [BepInPlugin("com.dustinmoon78.animatorstaterecord", "AnimatorStateRecord", "1.0.0")]
-    [BepInDependency("com.dustinmoon78.gamepanelhudcore")]
+    [BepInPlugin("com.kmyuhkyuk.animatorstaterecord", "AnimatorStateRecord", "1.0.0")]
+    [BepInDependency("com.kmyuhkyuk.gamepanelhudcore")]
     public class AnimatorStateRecord : BaseUnityPlugin
     {
         private GamePanelHUDCorePlugin.HUDCoreClass HUDCore

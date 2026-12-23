@@ -23,7 +23,7 @@ namespace GamePanelHUDHit.Models
 
         public void Set(DamageInfo damageInfo, float armorDamage)
         {
-            if ((Player)damageInfo.Player?.iPlayer != HUDCoreModel.Instance.YourPlayer)
+            if ((damageInfo.Player?.iPlayer as Player) != HUDCoreModel.Instance.YourPlayer)
                 return;
 
             Damage = armorDamage;

@@ -100,7 +100,7 @@ namespace GamePanelHUDCompass.VisitApi
 
         private static void Log(string message)
         {
-            GamePanelHUDCompassPlugin.Log?.LogInfo(message);
+            GamePanelHUDCompassPlugin.LogSource?.LogInfo(message);
         }
 
     }

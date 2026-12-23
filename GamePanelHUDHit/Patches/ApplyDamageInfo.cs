@@ -10,7 +10,7 @@ namespace GamePanelHUDHit
     {
         private static void ApplyDamageInfo(Player __instance, DamageInfo damageInfo, EBodyPart bodyPartType)
         {
-            if ((Player)damageInfo.Player?.iPlayer != HUDCoreModel.Instance.YourPlayer)
+            if ((damageInfo.Player?.iPlayer as Player) != HUDCoreModel.Instance.YourPlayer)
                 return;
 
             BaseApplyDamageInfo(damageInfo, bodyPartType, __instance.HealthController);

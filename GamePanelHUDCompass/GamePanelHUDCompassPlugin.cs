@@ -2,6 +2,8 @@
 
 using System;
 using BepInEx;
+using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using EFT.Airdrop;
 using EFT.Interactive;
 using EFT.InventoryLogic;
@@ -11,32 +13,34 @@ using GamePanelHUDCore.Attributes;
 using GamePanelHUDCore.Models;
 using KmyTarkovApi;
 using KmyTarkovUtils;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 using static KmyTarkovApi.EFTHelpers;
 using SettingsModel = GamePanelHUDCompass.Models.SettingsModel;
 
 namespace GamePanelHUDCompass
 {
-    [BepInPlugin("com.dustinmoon78.gamepanelhudcompass", "GamePanelHUDCompass", "4.0.3")]
-    [BepInDependency("com.dustinmoon78.gamepanelhudcore", "4.0.3")]
+    [BepInPlugin("com.kmyuhkyuk.gamepanelhudcompass", "GamePanelHUDCompass", "5.0.0")]
+    [BepInDependency("com.kmyuhkyuk.gamepanelhudcore", ">=5.0.0")]
+    [BepInDependency("com.sptushonka.core", "~5.0.0")]
     [EFTConfigurationPluginAttributes("https://hub.sp-tarkov.com/files/file/652-game-panel-hud", @"localized\compass")]
-    public partial class GamePanelHUDCompassPlugin : BaseUnityPlugin
+    public partial class GamePanelHUDCompassPlugin : BasePlugin
     {
         /// <summary>静态日志入口——控制器与构建器都是静态方法，需要能打日志</summary>
-        internal static BepInEx.Logging.ManualLogSource Log;
+        internal static ManualLogSource LogSource;
 
-        private void Awake()
+        public override void Load()
         {
             SettingsModel.Create(Config);
 
-            Log = Logger;
+            LogSource = Log;
 
             // 区域表拉取跑在后台线程，日志源在这里注入，失败时才能看到原因
-            VisitApi.VisitZoneClient.Log = Logger;
-        }
+            VisitApi.VisitZoneClient.Log = Log;
 
-        private void Start()
-        {
+            //The bundle contains components of this assembly, Unity only finds them when they are registered before
+            Il2CppInjection.RegisterAll(typeof(GamePanelHUDCompassPlugin).Assembly, Log);
+
             var prefabs = HUDCoreModel.Instance.LoadHUD("gamepanelcompasshud.bundle", "GamePanelCompassHUD");
 
             foreach (var value in prefabs.Init.Values)

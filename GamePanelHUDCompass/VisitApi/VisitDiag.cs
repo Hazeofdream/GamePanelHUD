@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
-using BepInEx;
+using GamePanelHUDCore.Models;
 
 namespace GamePanelHUDCompass.VisitApi
 {
@@ -9,7 +9,7 @@ namespace GamePanelHUDCompass.VisitApi
     /// 文件级诊断。日志可能被级别过滤或被其他插件刷掉，文件不会——
     /// 排查「整条链毫无动静」时，先确认代码到底有没有被执行到。
     ///
-    /// 产物：BepInEx/plugins/kmyuhkyuk-GamePanelHUD/compass-visitdiag.txt
+    /// 产物：BepInEx/plugins/compass-visitdiag.txt
     /// </summary>
     internal static class VisitDiag
     {
@@ -28,8 +28,7 @@ namespace GamePanelHUDCompass.VisitApi
 
                 try
                 {
-                    _path = Path.Combine(BepInEx.Paths.PluginPath, "kmyuhkyuk-GamePanelHUD",
-                        "compass-visitdiag.txt");
+                    _path = Path.Combine(HUDCoreModel.Instance.ModPath, "compass-visitdiag.txt");
                 }
                 catch (Exception)
                 {

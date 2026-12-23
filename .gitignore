@@ -363,3 +363,5 @@ MigrationBackup/
 FodyWeavers.xsd
 # Game client reference assemblies (copyright game vendor; not redistributable)
 refs/
+# Packed mod, written by Package/Package.csproj
+/kmyuhkyuk-GamePanelHUD-*.zip

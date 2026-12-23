@@ -1,12 +1,13 @@
 #if !UNITY_EDITOR
 
 using BepInEx;
+using BepInEx.Unity.IL2CPP;
 using EFT.HealthSystem;
 using GamePanelHUDCore.Attributes;
 using GamePanelHUDCore.Models;
 using GamePanelHUDHit.Models;
-using HarmonyLib;
 using KmyTarkovUtils;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 using static KmyTarkovApi.EFTHelpers;
 using SettingsModel = GamePanelHUDHit.Models.SettingsModel;
@@ -14,18 +15,19 @@ using EFT.Ballistics;
 
 namespace GamePanelHUDHit
 {
-    [BepInPlugin("com.dustinmoon78.gamepanelhudhit", "GamePanelHUDHit", "4.0.3")]
-    [BepInDependency("com.dustinmoon78.gamepanelhudcore", "4.0.3")]
+    [BepInPlugin("com.kmyuhkyuk.gamepanelhudhit", "GamePanelHUDHit", "5.0.0")]
+    [BepInDependency("com.kmyuhkyuk.gamepanelhudcore", ">=5.0.0")]
+    [BepInDependency("com.sptushonka.core", "~5.0.0")]
     [EFTConfigurationPluginAttributes("https://hub.sp-tarkov.com/files/file/652-game-panel-hud", @"localized\hit")]
-    public partial class GamePanelHUDHitPlugin : BaseUnityPlugin
+    public partial class GamePanelHUDHitPlugin : BasePlugin
     {
-        private void Awake()
+        public override void Load()
         {
             SettingsModel.Create(Config);
-        }
 
-        private void Start()
-        {
+            //The bundle contains components of this assembly, Unity only finds them when they are registered before
+            Il2CppInjection.RegisterAll(typeof(GamePanelHUDHitPlugin).Assembly, Log);
+
             var hudCoreModel = HUDCoreModel.Instance;
 
             foreach (var value in hudCoreModel.LoadHUD("gamepanelhithud.bundle", "GamePanelHitHUD").Init.Values)
@@ -36,8 +38,7 @@ namespace GamePanelHUDHit
             HitHUDModel.Instance.ScreenRect = hudCoreModel.GamePanelHUDPublic.GetComponent<RectTransform>();
 
             _PlayerHelper.ApplyDamageInfo.Add(this, nameof(ApplyDamageInfo));
-            _ArmorComponentHelper.ApplyDamage.Add(this, nameof(ApplyDamage),
-                HarmonyPatchType.ILManipulator);
+            _ArmorComponentHelper.ApplyDamage.Add(this, nameof(ApplyDamage));
 
             //Coop
             _PlayerHelper.ObservedCoopApplyShot?.Add(this, nameof(CoopApplyShot));

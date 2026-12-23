@@ -1,28 +1,32 @@
-# GamePanelHUD — SPT 4.1.6 port
+# GamePanelHUD — SPT 5.0 port
 
-A community port of [kmyuhkyuk's GamePanelHUD](https://github.com/kmyuhkyuk/GamePanelHUD)
-and its hard dependency [KmyTarkovApi](https://github.com/kmyuhkyuk/KmyTarkovApi),
-adapted to **SPT 4.1.6**.
+A community port of [kmyuhkyuk's GamePanelHUD](https://github.com/kmyuhkyuk/GamePanelHUD),
+adapted to **SPT 5.0** (IL2CPP client, BepInEx 6). It needs
+[KmyTarkovApi 3.0.0](https://github.com/Hazeofdream/KmyTarkovApi/tree/spt-5.0-port), the 5.0 port of its library.
 
-Upstream last published **GamePanelHUD 3.4.0** and **KmyTarkovApi 1.5.0**, both for SPT 4.0.
-No 4.1 build has ever been released upstream.
+Upstream last published **GamePanelHUD 3.4.0** for SPT 4.0. No 4.1 or 5.0 build has ever been released upstream.
+The last version for SPT 4.1.6 is **4.0.3**, commit `9e917aa`.
 
-> **This branch — `spt-4.1-port` — is the source of every published binary.**
-> The default branch is kept in sync with it. If you are reading `master` and see
-> `ToolsVersion 15.0` / `net472` project files, you are looking at upstream's 4.0 code,
-> not this port.
+> If you are reading `master` and see `ToolsVersion 15.0` / `net472` project files,
+> you are looking at upstream's 4.0 code, not this port.
 
 ---
 
-## Which files build which release
+## Modules
 
-| Release | Tag | Commit | What changed |
-|---|---|---|---|
-| v4.0.1 | `v4.0.1` | `19658d6` | Compass: VisitAPI story-zone markers; airdrop landing sound fix |
-| v4.0.0 | `v4.0.0` | `08b569b` | First 4.1.6 port; plugin GUIDs moved under `com.dustinmoon78.*` |
+| Project | Ships as | Shows |
+|---|---|---|
+| `GamePanelHUDCore` | `core\GamePanelHUDCore.dll` | Nothing itself, the other modules need it |
+| `GamePanelHUDCompass` | `GamePanelHUDCompass.dll` | Compass with shots, exits, quest locations and airdrops |
+| `GamePanelHUDGrenade` | `GamePanelHUDGrenade.dll` | Grenades you carry, by type |
+| `GamePanelHUDHealth` | `GamePanelHUDHealth.dll` | Health, hydration and energy with their rates |
+| `GamePanelHUDHit` | `GamePanelHUDHit.dll` | Hit marker, damage and armor damage |
+| `GamePanelHUDKill` | `GamePanelHUDKill.dll` | Kill feed and experience |
+| `GamePanelHUDWeapon` | `GamePanelHUDWeapon.dll` | Ammo, fire mode and weapon name |
 
-Every release asset is produced from the commit listed above by the build below —
-no binary is shipped from a commit that is not public.
+`Build/`, `GamePanelHUDMap/` and `GamePanelHUDDebug/` are kept from upstream but are **not** part of
+`GamePanelHUD.sln`: they are still `ToolsVersion 15.0` / `net472` projects (upstream's packer and two dev tools)
+and produce nothing that ships.
 
 ---
 
@@ -32,68 +36,41 @@ no binary is shipped from a commit that is not public.
 
 | Tool | Version |
 |---|---|
-| .NET SDK | 8.0 or newer (the projects target `netstandard2.1`) |
-| SPT | **4.1.6** client, installed (needed only for reference assemblies) |
+| .NET SDK | 10.0 or newer |
+| SPT | **5.0.x** client, started once so BepInEx has generated `BepInEx\interop` |
+| KmyTarkovApi | **3.0.0**, installed in that client or built in a `KmyTarkovApi` folder next to this repository |
 
-### 2. Collect the reference assemblies
+The projects reference the assemblies directly in your SPT folder. Nothing is copied into the
+repository, and none of those assemblies may be redistributed.
 
-The build references game and mod assemblies that **cannot be redistributed**:
-`Assembly-CSharp.dll` and the `UnityEngine.*` modules are the game vendor's copyrighted
-files, and BepInEx / KmyTarkovApi are their authors' work.
-`refs/` is therefore **git-ignored** and must be generated from your own installation.
+### 2. Build
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\collect-refs.ps1 -GameRoot "C:\SPT"
+dotnet build GamePanelHUD.sln -c Release -p:SPTPath="C:\SPT"
 ```
 
-The script copies from your install and reports anything missing:
+If KmyTarkovApi is somewhere else, add `-p:KmyTarkovApiPath="<folder with its DLLs>"`.
 
-| Reference | Source |
+Output: `bin\Release\BepInEx\plugins\`, laid out like the installed mod, and the same packed as
+`kmyuhkyuk-GamePanelHUD-<version>.zip` next to `GamePanelHUD.sln`. `Package/Package.csproj` packs it, with the version
+of `GamePanelHUDCore.dll`.
+
+### 3. Install
+
+Extract the zip into the SPT folder. It puts these into `BepInEx\plugins`:
+
+| File | From |
 |---|---|
-| `Assembly-CSharp.dll` | `<GameRoot>\EscapeFromTarkov_Data\Managed\` |
-| `UnityEngine*.dll`, `Unity.TextMeshPro.dll`, `Newtonsoft.Json.dll`, `Comfort.dll` | ditto |
-| `Sirenix.*.dll` | ditto |
-| `BepInEx.dll`, `0Harmony.dll` | `<GameRoot>\BepInEx\core\` |
-| `KmyTarkovApi.dll`, `KmyTarkovReflection.dll`, `KmyTarkovUtils.dll` | `<GameRoot>\BepInEx\plugins\kmyuhkyuk-KmyTarkovApi\` |
-| `spt-common.dll` | `<GameRoot>\BepInEx\plugins\spt\` |
+| `core\GamePanelHUDCore.dll` | `GamePanelHUDCore` |
+| The six other DLLs | Their projects |
+| `bundles\*.bundle` | `Build\bundles\` |
+| `localized\<module>\*.json` | `Build\localized\` |
 
-### 3. Build
+Remove the DLLs of a 4.x install first, they don't load in SPT 5.0.
 
-```powershell
-dotnet build GamePanelHUD.sln -c Release
-```
-
-Each module writes to `<Module>\bin\Release\`.
-
-> **The solution contains exactly the seven modules that ship as DLLs.**
-> `Build/`, `GamePanelHUDMap/` and `GamePanelHUDDebug/` are kept in the repository
-> unchanged from upstream, but are **not** part of `GamePanelHUD.sln`: they are still
-> `ToolsVersion 15.0` / `net472` projects (upstream's bundle packer and two dev tools)
-> and would fail on any machine without the .NET Framework 4.7.2 targeting pack.
-> None of them produces a file that ships in a release.
->
-> To build a single module instead:
-> ```powershell
-> dotnet build GamePanelHUDCompass\GamePanelHUDCompass.csproj -c Release
-> ```
-
-### 4. Install
-
-Copy the built DLLs over the mod's install folder, keeping the structure:
-
-```
-BepInEx/plugins/kmyuhkyuk-GamePanelHUD/
-    GamePanelHUDCore.dll
-    GamePanelHUDCompass.dll
-    GamePanelHUDGrenade.dll
-    GamePanelHUDHealth.dll
-    GamePanelHUDHit.dll
-    GamePanelHUDKill.dll
-    GamePanelHUDWeapon.dll
-```
-
-The `.bundle` UI assets and `localized/` JSON ship in the release asset; they are
-upstream art and are **not** regenerated by this source.
+The bundles of the 4.x releases don't work in SPT 5.0 either. `Build\bundles` has the converted ones, made with
+`python tools/convert-bundles.py <folder with the 4.1 bundles> <output folder>`. The script only changes the assembly
+name of the mod's scripts, the art is upstream's.
 
 ---
 
@@ -101,27 +78,33 @@ upstream art and are **not** regenerated by this source.
 
 | Area | Change |
 |---|---|
-| Target framework | `net472` → `netstandard2.1`; project files rewritten to SDK style |
-| Plugin GUIDs | `com.kmyuhkyuk.*` → `com.dustinmoon78.*` (lowercase; the Forge enforces lowercase and the upstream namespace is taken) |
-| Game API | Adapted to the 4.1.6 client surface (`Player.QuestController`, `IPlayer` kill callback signature, `ClientAirDrop._syncObject`, …) |
-| Compass | Added VisitAPI story-zone markers (v4.0.1) — see below |
+| Target framework | `netstandard2.1` → `net10.0`; plugins are `BasePlugin` with `Load()` |
+| Plugin GUIDs | `com.dustinmoon78.*` (4.x) → `com.kmyuhkyuk.*`. BepInEx names the settings files after them, so settings from 4.x are not carried over |
+| Dependencies | KmyTarkovApi `>=3.0.0`, `com.sptushonka.core` `~5.0.0` |
+| HUD components | Injected into il2cpp, the asset bundles are converted to find them |
+| Patches and hooks | The hit marker's IL patch is a normal postfix now, game methods have no IL in 5.0 |
+| Compass | Quest conditions can name several zones in 5.0, each one gets a marker |
+| Weapon | Reads the first layer of the weapon animators, 5.0 removed the empty one in front of it |
+| VisitAPI zones | Parsed with `System.Text.Json`, the game's Newtonsoft.Json can't read into .NET objects |
 
-### VisitAPI story-zone markers (v4.0.1)
+`tools/collect-refs.ps1` belongs to the 4.1 build and is no longer used.
 
-If [VisitAPI](https://hub.sp-tarkov.com/) (`com.sora.visitapi`) is installed, its story
-quests place objectives at coordinates defined by content packs. The Compass module now
-reads those zones and draws them as static markers, using the quest's trader avatar as
+### VisitAPI story-zone markers
+
+If VisitAPI (`com.sora.visitapi`) is installed, its story quests place objectives at coordinates defined by content
+packs. The Compass module reads those zones and draws them as static markers, using the quest's trader avatar as
 the icon:
 
 | File | Role |
 |---|---|
 | `GamePanelHUDCompass/VisitApi/VisitZone.cs` | Parses `{ data: [...] }` from the server; field names follow `VisitAPI.Native.QuestZones` |
 | `GamePanelHUDCompass/VisitApi/VisitZoneClient.cs` | `POST /visitapi/zones` on a background thread, cached |
-| `GamePanelHUDCompass/VisitApi/VisitZoneStaticBuilder.cs` | Matches quest condition `zoneId` → zone → `StaticModel` |
+| `GamePanelHUDCompass/VisitApi/VisitZoneStaticBuilder.cs` | Matches quest condition zones → zone → `StaticModel` |
 | `GamePanelHUDCompass/Controllers/CompassStaticHUDController.cs` | Refresh loop, 5 s throttle |
 
-It is a soft dependency: with VisitAPI absent the request fails once, is logged, and
-native markers are unaffected. There is a F12 toggle under *Quest Display Settings*.
+It is a soft dependency: with VisitAPI absent the request fails once, is logged, and the
+other markers are unaffected. The toggle is under *Quest Display Settings* in the mod settings.
+In 5.0 this part has only been tested with made-up zones, not with a VisitAPI server.
 
 ---
 

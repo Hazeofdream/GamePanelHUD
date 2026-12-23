@@ -14,7 +14,7 @@ namespace GamePanelHUDKill
         private static void OnBeenKilledByAggressor(Player __instance, IPlayer aggressor, DamageInfo damageInfo,
             EBodyPart bodyPart)
         {
-            if (aggressor != HUDCoreModel.Instance.YourPlayer)
+            if ((aggressor as Player) != HUDCoreModel.Instance.YourPlayer)
                 return;
 
             var killHUDModel = KillHUDModel.Instance;

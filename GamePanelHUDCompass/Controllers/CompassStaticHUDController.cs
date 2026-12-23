@@ -3,26 +3,23 @@ using System.Collections.Generic;
 using System.Linq;
 using EFT;
 using EFT.Interactive;
-using UnityEngine;
-#if !UNITY_EDITOR
 using EFT.Quests;
-using KmyTarkovUtils;
-using static KmyTarkovApi.EFTHelpers;
-using GamePanelHUDCore.Models;
 using GamePanelHUDCompass.Models;
 using GamePanelHUDCompass.VisitApi;
+using GamePanelHUDCore.Models;
+using KmyTarkovUtils;
+using SPTushonka.Reflection.Il2Cpp;
+using UnityEngine;
+using static KmyTarkovApi.EFTHelpers;
 using SettingsModel = GamePanelHUDCompass.Models.SettingsModel;
-
-#endif
 
 namespace GamePanelHUDCompass.Controllers
 {
-    public class CompassStaticHUDController : MonoBehaviour
-#if !UNITY_EDITOR
-        , KmyTarkovUtils.IUpdate
-#endif
+    public class CompassStaticHUDController : MonoBehaviour, KmyTarkovUtils.IUpdate
     {
-#if !UNITY_EDITOR
+        public CompassStaticHUDController(IntPtr ptr) : base(ptr)
+        {
+        }
 
         private void Start()
         {
@@ -49,8 +46,12 @@ namespace GamePanelHUDCompass.Controllers
                 if (Time.frameCount % 20 == 0)
                 {
                     var hashSet = _InventoryHelper.EquipmentItemHashSet;
+                    var questRaidItemHashSet = _InventoryHelper.QuestRaidItemHashSet;
 
-                    hashSet.UnionWith(_InventoryHelper.QuestRaidItemHashSet);
+                    if (hashSet != null && questRaidItemHashSet != null)
+                    {
+                        hashSet.UnionWith(questRaidItemHashSet);
+                    }
 
                     compassStaticHUDModel.CompassStatic.EquipmentAndQuestRaidItemHashSet = hashSet;
                 }
@@ -165,7 +166,7 @@ namespace GamePanelHUDCompass.Controllers
             var models = VisitZoneStaticBuilder.Build(
                 VisitZoneClient.Zones,
                 hudCoreModel.TheWorld.LocationId,
-                hudCoreModel.TheWorld.GameDateTime?.Calculate(),
+                hudCoreModel.TheWorld.GameDateTime?.Calculate().ToManaged(),
                 _AbstractQuestControllerClassHelper.Quests,
                 QuestConditionsOf);
 
@@ -241,7 +242,7 @@ namespace GamePanelHUDCompass.Controllers
             // 玩家在日志里看到的就是「一堆刷屏」，反而找不到真问题。
             if (changed)
             {
-                GamePanelHUDCompassPlugin.Log?.LogInfo("[Compass] VisitZone 诊断: " + diag);
+                GamePanelHUDCompassPlugin.LogSource?.LogInfo("[Compass] VisitZone 诊断: " + diag);
             }
         }
 
@@ -389,11 +390,18 @@ namespace GamePanelHUDCompass.Controllers
                     {
                         case ConditionLeaveItemAtLocation location:
                         {
-                            var zoneId = location.zoneId;
+                            var zoneIds = location.zoneIds;
 
-                            if (_ZoneHelper.TryGetValues(zoneId,
-                                    out IEnumerable<PlaceItemTrigger> triggers))
+                            if (zoneIds == null)
+                                break;
+
+                            //The item can be placed in any of these zones
+                            foreach (var zoneId in zoneIds)
                             {
+                                if (!_ZoneHelper.TryGetValues(zoneId,
+                                        out IEnumerable<PlaceItemTrigger> triggers))
+                                    continue;
+
                                 foreach (var trigger in triggers)
                                 {
                                     var staticModel = new StaticModel
@@ -417,11 +425,18 @@ namespace GamePanelHUDCompass.Controllers
                         }
                         case ConditionPlaceBeacon beacon:
                         {
-                            var zoneId = beacon.zoneId;
+                            var zoneIds = beacon.zoneIds;
 
-                            if (_ZoneHelper.TryGetValues(zoneId,
-                                    out IEnumerable<PlaceItemTrigger> triggers))
+                            if (zoneIds == null)
+                                break;
+
+                            //The item can be placed in any of these zones
+                            foreach (var zoneId in zoneIds)
                             {
+                                if (!_ZoneHelper.TryGetValues(zoneId,
+                                        out IEnumerable<PlaceItemTrigger> triggers))
+                                    continue;
+
                                 foreach (var trigger in triggers)
                                 {
                                     var staticModel = new StaticModel
@@ -556,7 +571,7 @@ namespace GamePanelHUDCompass.Controllers
             var hudCoreModel = HUDCoreModel.Instance;
 
             var exfiltrationPoints = profile.Side != EPlayerSide.Savage
-                ? hudCoreModel.TheWorld.ExfiltrationController.EligiblePoints(profile)
+                ? hudCoreModel.TheWorld.ExfiltrationController.EligiblePoints(profile).ToArray()
                 : hudCoreModel.TheWorld.ExfiltrationController.ScavExfiltrationPoints
                     .Where(x => x.EligibleIds.Contains(profileId)).ToArray<ExfiltrationPoint>();
 
@@ -604,7 +619,5 @@ namespace GamePanelHUDCompass.Controllers
                 }
             }
         }
-
-#endif
     }
 }

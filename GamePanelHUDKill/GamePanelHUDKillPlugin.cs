@@ -1,27 +1,30 @@
 #if !UNITY_EDITOR
 using BepInEx;
+using BepInEx.Unity.IL2CPP;
 using GamePanelHUDCore.Attributes;
 using GamePanelHUDCore.Models;
 using GamePanelHUDKill.Models;
 using KmyTarkovUtils;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 using static KmyTarkovApi.EFTHelpers;
 using SettingsModel = GamePanelHUDKill.Models.SettingsModel;
 
 namespace GamePanelHUDKill
 {
-    [BepInPlugin("com.dustinmoon78.gamepanelhudkill", "GamePanelHUDKill", "4.0.3")]
-    [BepInDependency("com.dustinmoon78.gamepanelhudcore", "4.0.3")]
+    [BepInPlugin("com.kmyuhkyuk.gamepanelhudkill", "GamePanelHUDKill", "5.0.0")]
+    [BepInDependency("com.kmyuhkyuk.gamepanelhudcore", ">=5.0.0")]
+    [BepInDependency("com.sptushonka.core", "~5.0.0")]
     [EFTConfigurationPluginAttributes("https://hub.sp-tarkov.com/files/file/652-game-panel-hud", @"localized\kill")]
-    public partial class GamePanelHUDKillPlugin : BaseUnityPlugin
+    public partial class GamePanelHUDKillPlugin : BasePlugin
     {
-        private void Awake()
+        public override void Load()
         {
             SettingsModel.Create(Config);
-        }
 
-        private void Start()
-        {
+            //The bundle contains components of this assembly, Unity only finds them when they are registered before
+            Il2CppInjection.RegisterAll(typeof(GamePanelHUDKillPlugin).Assembly, Log);
+
             var hudCoreModel = HUDCoreModel.Instance;
             var killHUDModel = KillHUDModel.Instance;
 

@@ -2,56 +2,56 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
+using EFT;
+using GamePanelHUDCompass.Models;
+using GamePanelHUDCore.Models;
+using Il2CppInterop.Runtime.Attributes;
+using Il2CppInterop.Runtime.InteropTypes.Fields;
+using KmyTarkovUtils;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-#if !UNITY_EDITOR
-using EFT;
-using KmyTarkovUtils;
 using static KmyTarkovApi.EFTHelpers;
-using GamePanelHUDCore.Models;
-using GamePanelHUDCompass.Models;
 using SettingsModel = GamePanelHUDCompass.Models.SettingsModel;
-
-#endif
 
 namespace GamePanelHUDCompass.Views
 {
-    public class CompassStaticHUDView : MonoBehaviour
-#if !UNITY_EDITOR
-        , KmyTarkovUtils.IUpdate
-#endif
+    public class CompassStaticHUDView : MonoBehaviour, KmyTarkovUtils.IUpdate
     {
+        public CompassStaticHUDView(IntPtr ptr) : base(ptr)
+        {
+        }
+
         private static readonly ConcurrentDictionary<string, List<CompassStaticUIView>> CompassStatics =
             new ConcurrentDictionary<string, List<CompassStaticUIView>>();
 
         private static readonly List<string> Removes = new List<string>();
 
-        [SerializeField] private Transform compassStaticRoot;
+        [Il2CppFieldName(nameof(compassStaticRoot))] private Il2CppReferenceField<Transform> compassStaticRoot;
 
-        [SerializeField] private Transform airdropsRoot;
+        [Il2CppFieldName(nameof(airdropsRoot))] private Il2CppReferenceField<Transform> airdropsRoot;
 
-        [SerializeField] private Transform questsRoot;
+        [Il2CppFieldName(nameof(questsRoot))] private Il2CppReferenceField<Transform> questsRoot;
 
-        [SerializeField] private Transform exfiltrationsRoot;
+        [Il2CppFieldName(nameof(exfiltrationsRoot))] private Il2CppReferenceField<Transform> exfiltrationsRoot;
 
-        [SerializeField] private Sprite airdrop;
+        [Il2CppFieldName(nameof(airdrop))] private Il2CppReferenceField<Sprite> airdrop;
 
-        [SerializeField] private Sprite exfiltration;
+        [Il2CppFieldName(nameof(exfiltration))] private Il2CppReferenceField<Sprite> exfiltration;
 
-        [SerializeField] private TMP_Text nameValue;
+        [Il2CppFieldName(nameof(nameValue))] private Il2CppReferenceField<TMP_Text> nameValue;
 
-        [SerializeField] private TMP_Text necessaryValue;
+        [Il2CppFieldName(nameof(necessaryValue))] private Il2CppReferenceField<TMP_Text> necessaryValue;
 
-        [SerializeField] private TMP_Text requirementsValue;
+        [Il2CppFieldName(nameof(requirementsValue))] private Il2CppReferenceField<TMP_Text> requirementsValue;
 
-        [SerializeField] private TMP_Text descriptionValue;
+        [Il2CppFieldName(nameof(descriptionValue))] private Il2CppReferenceField<TMP_Text> descriptionValue;
 
-        [SerializeField] private TMP_Text distanceValue;
+        [Il2CppFieldName(nameof(distanceValue))] private Il2CppReferenceField<TMP_Text> distanceValue;
 
-        [SerializeField] private TMP_Text distanceSignValue;
+        [Il2CppFieldName(nameof(distanceSignValue))] private Il2CppReferenceField<TMP_Text> distanceSignValue;
 
-        [SerializeField] private Image inZone;
+        [Il2CppFieldName(nameof(inZone))] private Il2CppReferenceField<Image> inZone;
 
         private Transform _infoPanelTransform;
 
@@ -67,21 +67,19 @@ namespace GamePanelHUDCompass.Views
 
         private CanvasGroup _compassStaticGroup;
 
-#if !UNITY_EDITOR
-
         private void Awake()
         {
             _rectTransform = GetComponent<RectTransform>();
 
-            _namePanelRect = nameValue.transform.parent.GetComponent<RectTransform>();
-            _descriptionPanelRect = descriptionValue.GetComponent<RectTransform>();
+            _namePanelRect = nameValue.Value.transform.parent.GetComponent<RectTransform>();
+            _descriptionPanelRect = descriptionValue.Value.GetComponent<RectTransform>();
 
-            _distancePanelTransform = distanceValue.transform.parent;
+            _distancePanelTransform = distanceValue.Value.transform.parent;
 
             _infoPanelTransform = _namePanelRect.parent;
             _infoPanelRect = _infoPanelTransform.GetComponent<RectTransform>();
 
-            _compassStaticGroup = compassStaticRoot.GetComponent<CanvasGroup>();
+            _compassStaticGroup = compassStaticRoot.Value.GetComponent<CanvasGroup>();
 
             var compassStaticHUDModel = CompassStaticHUDModel.Instance;
 
@@ -98,6 +96,10 @@ namespace GamePanelHUDCompass.Views
 
         public void CustomUpdate()
         {
+            var airdropsRoot = this.airdropsRoot.Value;
+            var questsRoot = this.questsRoot.Value;
+            var exfiltrationsRoot = this.exfiltrationsRoot.Value;
+
             var compassHUDModel = CompassHUDModel.Instance;
             var compassFireHUDModel = CompassFireHUDModel.Instance;
             var compassStaticHUDModel = CompassStaticHUDModel.Instance;
@@ -121,7 +123,7 @@ namespace GamePanelHUDCompass.Views
             _namePanelRect.sizeDelta = outDistanceHalfSize;
             _descriptionPanelRect.sizeDelta = outDistanceHalfSize;
 
-            compassStaticRoot.gameObject.SetActive(compassStaticHUDModel.CompassStaticHUDSw);
+            compassStaticRoot.Value.gameObject.SetActive(compassStaticHUDModel.CompassStaticHUDSw);
 
             airdropsRoot.gameObject.SetActive(settingsModel.KeyCompassStaticAirdrop.Value);
             exfiltrationsRoot.gameObject.SetActive(settingsModel.KeyCompassStaticExfiltration.Value);
@@ -233,6 +235,14 @@ namespace GamePanelHUDCompass.Views
                             ? $"({textInfo.ToTitleCase(_LocalizedHelper.Localized("ragfair/REQUIREMENTS", EStringCase.Lower))})"
                             : string.Empty;
 
+                        var nameValue = this.nameValue.Value;
+                        var necessaryValue = this.necessaryValue.Value;
+                        var requirementsValue = this.requirementsValue.Value;
+                        var descriptionValue = this.descriptionValue.Value;
+                        var distanceValue = this.distanceValue.Value;
+                        var distanceSignValue = this.distanceSignValue.Value;
+                        var inZone = this.inZone.Value;
+
                         var nameStyles = settingsModel.KeyCompassStaticNameStyles.Value;
 
                         nameValue.fontStyle = nameStyles;
@@ -288,6 +298,7 @@ namespace GamePanelHUDCompass.Views
             _distancePanelTransform.gameObject.SetActive(settingsModel.KeyCompassStaticDistanceHUDSw.Value);
         }
 
+        [HideFromIl2Cpp]
         private void ShowStatic(StaticModel staticModel)
         {
             CompassStatics.AddOrUpdate(staticModel.Id,
@@ -303,17 +314,18 @@ namespace GamePanelHUDCompass.Views
                 });
         }
 
+        [HideFromIl2Cpp]
         private CompassStaticUIView CreateStatic(StaticModel staticModel)
         {
             Transform root;
             switch (staticModel.InfoType)
             {
                 case StaticModel.Type.Airdrop:
-                    root = airdropsRoot;
+                    root = airdropsRoot.Value;
                     break;
                 case StaticModel.Type.Exfiltration:
                 case StaticModel.Type.Switch:
-                    root = exfiltrationsRoot;
+                    root = exfiltrationsRoot.Value;
                     break;
                 case StaticModel.Type.ConditionLeaveItemAtLocation:
                 case StaticModel.Type.ConditionPlaceBeacon:
@@ -321,7 +333,7 @@ namespace GamePanelHUDCompass.Views
                 case StaticModel.Type.ConditionVisitPlace:
                 case StaticModel.Type.ConditionInZone:
                 case StaticModel.Type.VisitZone:
-                    root = questsRoot;
+                    root = questsRoot.Value;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(staticModel.InfoType), staticModel.InfoType, null);
@@ -333,11 +345,11 @@ namespace GamePanelHUDCompass.Views
             switch (staticModel.InfoType)
             {
                 case StaticModel.Type.Airdrop:
-                    staticUI.BindIcon(airdrop);
+                    staticUI.BindIcon(airdrop.Value);
                     break;
                 case StaticModel.Type.Exfiltration:
                 case StaticModel.Type.Switch:
-                    staticUI.BindIcon(exfiltration);
+                    staticUI.BindIcon(exfiltration.Value);
                     break;
                 case StaticModel.Type.ConditionLeaveItemAtLocation:
                 case StaticModel.Type.ConditionPlaceBeacon:
@@ -415,7 +427,5 @@ namespace GamePanelHUDCompass.Views
                 Removes.Add(id);
             }
         }
-
-#endif
     }
 }
