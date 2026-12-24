@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using BepInEx.Unity.IL2CPP;
 using SPTushonka.Common.Http;
 
 namespace GamePanelHUDCompass.VisitApi
@@ -20,6 +21,8 @@ namespace GamePanelHUDCompass.VisitApi
     internal static class VisitZoneClient
     {
         private const string Route = "/visitapi/zones";
+
+        private const string PluginGuid = "com.sora.visitapi";
 
         private static volatile bool _requested;
         private static volatile bool _running;
@@ -52,7 +55,8 @@ namespace GamePanelHUDCompass.VisitApi
 
         /// <summary>
         /// 发起拉取（幂等，重复调用不会再发请求）。
-        /// VisitAPI 未安装时服务端返回 404，这里只记一条日志并永久放弃。
+        /// 客户端没装 VisitAPI 时不发请求：服务端会返回 404，而 SPT 的 HTTP 客户端会重试三次，
+        /// 每次都往日志里写一条错误。
         /// </summary>
         public static void Request()
         {
@@ -60,6 +64,15 @@ namespace GamePanelHUDCompass.VisitApi
                 return;
 
             _requested = true;
+
+            if (!IL2CPPChainloader.Instance.Plugins.ContainsKey(PluginGuid))
+            {
+                _failureReason = PluginGuid + " is not installed";
+                _failed = true;
+
+                return;
+            }
+
             _running = true;
 
             Task.Run(() =>

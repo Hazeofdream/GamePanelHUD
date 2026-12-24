@@ -2,7 +2,6 @@
 
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
-using EFT.HealthSystem;
 using GamePanelHUDCore.Attributes;
 using GamePanelHUDCore.Models;
 using GamePanelHUDHit.Models;
@@ -40,12 +39,12 @@ namespace GamePanelHUDHit
             _PlayerHelper.ApplyDamageInfo.Add(this, nameof(ApplyDamageInfo));
             _ArmorComponentHelper.ApplyDamage.Add(this, nameof(ApplyDamage));
 
-            //Coop
+            //Coop, the first one runs when this client is the host, the second one when it isn't
             _PlayerHelper.ObservedCoopApplyShot?.Add(this, nameof(CoopApplyShot));
+            _PlayerHelper.ObservedCoopApplyClientShot?.Add(this, nameof(CoopApplyShot));
         }
 
-        private static void BaseApplyDamageInfo(DamageInfo damageInfo, EBodyPart bodyPartType,
-            IHealthController healthController)
+        private static void BaseApplyDamageInfo(DamageInfo damageInfo, EBodyPart bodyPartType, bool isAlive)
         {
             var armorModel = ArmorModel.Instance;
 
@@ -65,7 +64,7 @@ namespace GamePanelHUDHit
             }
 
             HitModel.Hit hitType;
-            if (healthController.IsAlive)
+            if (isAlive)
             {
                 hitType = hasArmorHit ? HitModel.Hit.HasArmorHit : HitModel.Hit.OnlyHp;
             }

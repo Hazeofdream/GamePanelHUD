@@ -13,7 +13,7 @@ namespace GamePanelHUDHit
             if ((damageInfo.Player?.iPlayer as Player) != HUDCoreModel.Instance.YourPlayer)
                 return;
 
-            BaseApplyDamageInfo(damageInfo, bodyPartType, __instance.HealthController);
+            BaseApplyDamageInfo(damageInfo, bodyPartType, __instance.HealthController.IsAlive);
         }
     }
 }

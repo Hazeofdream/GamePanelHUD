@@ -102,7 +102,7 @@ the icon:
 | `GamePanelHUDCompass/VisitApi/VisitZoneStaticBuilder.cs` | Matches quest condition zones → zone → `StaticModel` |
 | `GamePanelHUDCompass/Controllers/CompassStaticHUDController.cs` | Refresh loop, 5 s throttle |
 
-It is a soft dependency: with VisitAPI absent the request fails once, is logged, and the
+It is a soft dependency: without the VisitAPI client plugin no request is sent, and the
 other markers are unaffected. The toggle is under *Quest Display Settings* in the mod settings.
 In 5.0 this part has only been tested with made-up zones, not with a VisitAPI server.
 
