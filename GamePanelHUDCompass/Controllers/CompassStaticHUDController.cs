@@ -116,12 +116,10 @@ namespace GamePanelHUDCompass.Controllers
             // 但必须留痕——否则整条链静默，用户只会看到「什么都没发生」。
             if (VisitZoneClient.Zones == null)
             {
-                // 拉失败（未装 VisitAPI / 服务端没这个路由）：玩家屏幕上必须有提示，
-                // 否则罗盘安静地什么都不显示，看起来就像功能坏了。
+                // 拉失败（未装 VisitAPI / 服务端没这个路由）：VisitAPI 是可选依赖，
+                // 屏幕上不提示（玩家会当成报错），只写诊断。
                 if (VisitZoneClient.Failed)
                 {
-                    VisitZoneHint.ShowUnavailable(VisitZoneClient.FailureReason);
-
                     WriteVisitZoneDiag("AREA-FAIL 区域表拉取失败 reason=" + VisitZoneClient.FailureReason);
 
                     return;

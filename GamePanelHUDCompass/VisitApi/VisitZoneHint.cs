@@ -11,35 +11,16 @@ namespace GamePanelHUDCompass.VisitApi
     ///
     /// 之前这条链出问题时只有日志里的一行字，玩家在屏幕上什么也看不到，
     /// 罗盘安静地不显示本图的任务点，看起来就像功能坏了。
-    /// 这里把状态直接摆到屏幕上：缺依赖说缺什么、本图没有剧情点说没有、
-    /// 有剧情点但没和当前任务对上也说清楚。
+    /// 这里把状态直接摆到屏幕上：本图没有剧情点说没有、有剧情点但没和当前任务对上也说清楚。
+    /// VisitAPI 是可选依赖，没装时不提示：玩家会把它当成报错。
     /// </summary>
     internal static class VisitZoneHint
     {
-        /// <summary>缺 VisitAPI：整个游戏进程只提示一次（装依赖必须重启，反复提示只会烦人）。</summary>
-        private static bool _unavailableShown;
-
         /// <summary>区域表为空的提示：整个游戏进程只提示一次。</summary>
         private static bool _emptyTableShown;
 
         /// <summary>已经提示过的地图：同一张图本次启动只提示一次，避免每局重复刷屏。</summary>
         private static readonly HashSet<string> HintedMaps = new HashSet<string>();
-
-        /// <summary>区域表拿不到：VisitAPI 没装或服务端路由不在。</summary>
-        public static void ShowUnavailable(string reason)
-        {
-            if (_unavailableShown)
-                return;
-
-            _unavailableShown = true;
-
-            Show(
-                "剧情任务地点标记未启用：未检测到 VisitAPI。客户端需装 com.sora.visitapi，服务端需装 VisitAPI-Server。",
-                "Story quest location markers are disabled: VisitAPI was not found. Install com.sora.visitapi on the client and VisitAPI-Server on the server.",
-                ENotificationDurationType.Long, ENotificationIconType.Alert);
-
-            Log("[Compass] 剧情区域标记不可用 / Story quest markers unavailable: " + reason);
-        }
 
         /// <summary>VisitAPI 装了，但服务端返回的区域表是空的（多半是没装内容包）。</summary>
         public static void ShowEmptyAreaTable()

@@ -41,7 +41,7 @@ namespace GamePanelHUDCompass.VisitApi
         /// 拉取是否失败（未装 VisitAPI 或接口未就绪）。
         ///
         /// 由后台线程写、主线程读，必须用 volatile：否则主线程可能一直看不到失败状态，
-        /// 提示就永远不出现。FailureReason 先写、_failed 后写（volatile 写带内存屏障），
+        /// 诊断就永远不出现。FailureReason 先写、_failed 后写（volatile 写带内存屏障），
         /// 保证主线程看到 failed=true 时一定也能看到原因。
         /// </summary>
         private static volatile bool _failed;
@@ -50,7 +50,7 @@ namespace GamePanelHUDCompass.VisitApi
 
         public static bool Failed => _failed;
 
-        /// <summary>失败原因，供界面提示与日志使用。</summary>
+        /// <summary>失败原因，供诊断使用。</summary>
         public static string FailureReason => _failureReason;
 
         /// <summary>
