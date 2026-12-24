@@ -9,7 +9,7 @@ namespace GamePanelHUDCompass.VisitApi
     /// 文件级诊断。日志可能被级别过滤或被其他插件刷掉，文件不会——
     /// 排查「整条链毫无动静」时，先确认代码到底有没有被执行到。
     ///
-    /// 产物：BepInEx/plugins/compass-visitdiag.txt
+    /// 产物：BepInEx/plugins/GamePanelHUD/compass-visitdiag.txt
     /// </summary>
     internal static class VisitDiag
     {

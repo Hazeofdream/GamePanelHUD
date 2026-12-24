@@ -24,7 +24,7 @@
       All seven projects build into one folder that is laid out like the installed mod. Package/Package.csproj zips
       it as it is, so nothing else may end up in there: the .pdb files stay in obj\.
     -->
-    <PluginsOutputDir>$(MSBuildThisFileDirectory)bin\$(Configuration)\BepInEx\plugins\</PluginsOutputDir>
+    <PluginsOutputDir>$(MSBuildThisFileDirectory)bin\$(Configuration)\BepInEx\plugins\GamePanelHUD\</PluginsOutputDir>
     <OutputPath>$(PluginsOutputDir)</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyOutputSymbolsToOutputDirectory>false</CopyOutputSymbolsToOutputDirectory>

@@ -51,13 +51,12 @@ dotnet build GamePanelHUD.sln -c Release -p:SPTPath="C:\SPT"
 
 If KmyTarkovApi is somewhere else, add `-p:KmyTarkovApiPath="<folder with its DLLs>"`.
 
-Output: `bin\Release\BepInEx\plugins\`, laid out like the installed mod, and the same packed as
-`kmyuhkyuk-GamePanelHUD-<version>.zip` next to `GamePanelHUD.sln`. `Package/Package.csproj` packs it, with the version
-of `GamePanelHUDCore.dll`.
+Output: `bin\Release\BepInEx\plugins\GamePanelHUD\`, laid out like the installed mod, and the same packed as
+`kmyuhkyuk-GamePanelHUD.zip` next to `GamePanelHUD.sln`. `Package/Package.csproj` packs it.
 
 ### 3. Install
 
-Extract the zip into the SPT folder. It puts these into `BepInEx\plugins`:
+Extract the zip into the SPT folder. It puts these into `BepInEx\plugins\GamePanelHUD`:
 
 | File | From |
 |---|---|
@@ -66,7 +65,8 @@ Extract the zip into the SPT folder. It puts these into `BepInEx\plugins`:
 | `bundles\*.bundle` | `Build\bundles\` |
 | `localized\<module>\*.json` | `Build\localized\` |
 
-Remove the DLLs of a 4.x install first, they don't load in SPT 5.0.
+Remove the DLLs of a 4.x install first, they don't load in SPT 5.0. Earlier 5.0 builds put the same files directly into
+`BepInEx\plugins`, remove those too, otherwise the mod is installed twice.
 
 The bundles of the 4.x releases don't work in SPT 5.0 either. `Build\bundles` has the converted ones, made with
 `python tools/convert-bundles.py <folder with the 4.1 bundles> <output folder>`. The script only changes the assembly
